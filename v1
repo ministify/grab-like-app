@@ -1,0 +1,2158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
+<meta name="theme-color" content="#f4f7fb">
+<title>Ministify Market — Camiguin Trust Network</title>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<!-- Leaflet GPS Mapping Stack -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap');
+
+  :root {
+    --bg-app: #f4f7fb; 
+    --bg-app-grad: linear-gradient(135deg, #f4f7fb 0%, #e0e7ff 100%);
+    --bg-surface: rgba(255, 255, 255, 0.85); 
+    --primary: #4f46e5; 
+    --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    --primary-dark: #3730a3; 
+    --primary-light: #e0e7ff; 
+    --sys-text: #64748b; 
+    --text-dark: #0f172a; 
+    --border: rgba(226, 232, 240, 0.8); 
+    --danger: #ef4444;
+    --danger-light: #fee2e2;
+    --success: #10b981;
+    --success-light: #d1fae5;
+    
+    --radius-xl: 16px;
+    --radius-lg: 12px;
+    --radius-md: 8px; 
+    --radius-sm: 6px;
+    
+    --shadow-sm: 0 2px 4px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 8px 16px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 16px 32px rgba(15, 23, 42, 0.08);
+    --shadow-glow: 0 4px 14px rgba(79, 70, 229, 0.25);
+    
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  body[data-theme="driver"] { 
+    --bg-app-grad: linear-gradient(135deg, #f0fdf4 0%, #d1fae5 100%);
+    --primary: #10b981; 
+    --primary-gradient: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    --primary-dark: #047857; 
+    --primary-light: #d1fae5; 
+    --shadow-glow: 0 4px 14px rgba(16, 185, 129, 0.25);
+  }
+  
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  
+  body { 
+    font-family: var(--font-sans); 
+    background: var(--bg-app-grad); 
+    color: var(--text-dark); 
+    margin: 0;
+    width: 100vw;
+    height: 100dvh;
+    font-size: 12px;
+    overflow: hidden; 
+    display: flex;
+    flex-direction: column;
+    transition: background 0.4s ease;
+  }
+  
+  .lucide { width: 14px; height: 14px; stroke-width: 2.2; flex-shrink: 0; }
+
+  @keyframes slideUpFade {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes popIn {
+    0% { opacity: 0; transform: scale(0.92); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes pulseGlow {
+    0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.4); }
+    70% { box-shadow: 0 0 0 6px rgba(79, 70, 229, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+  }
+  body[data-theme="driver"] @keyframes pulseGlow {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+    70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  }
+
+  .app-container { 
+    flex: 1;
+    display: flex; 
+    flex-direction: column; 
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  header { 
+    height: 60px; 
+    padding: 0 16px; 
+    background: rgba(255, 255, 255, 0.9); 
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255,255,255,0.8); 
+    box-shadow: var(--shadow-sm);
+    display: flex; align-items: center; justify-content: space-between; 
+    z-index: 2000; flex-shrink: 0; 
+  }
+  
+  .logo-area { display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+  .logo-sub { font-size: 11px; font-family: var(--font-mono); color: var(--primary-dark); font-weight: 800; background: var(--primary-light); padding: 4px 8px; border-radius: var(--radius-sm); letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px; }
+  
+  .nav-actions { display: flex; gap: 8px; align-items: center; position: relative; }
+
+  .role-toggle-wrapper {
+    display: flex;
+    align-items: center;
+    background: rgba(255,255,255,0.8);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    padding: 3px;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+  }
+  .role-option {
+    padding: 6px 12px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    border-radius: 20px;
+    cursor: pointer;
+    color: var(--sys-text);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .role-option.active {
+    background: var(--primary-gradient);
+    color: white;
+    box-shadow: var(--shadow-sm);
+  }
+  
+  .btn-nav { 
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--bg-surface); color: var(--text-dark); 
+    border: 1px solid var(--border); padding: 6px 12px; 
+    border-radius: var(--radius-xl); font-weight: 700; 
+    cursor: pointer; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); 
+    box-shadow: var(--shadow-sm); font-size: 11px; height: 32px;
+  }
+  .btn-nav.primary { background: var(--primary-gradient); color: white; border: none; box-shadow: var(--shadow-md), var(--shadow-glow); }
+  .btn-nav:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg), var(--shadow-glow); }
+  .btn-nav:active { transform: translateY(0) scale(0.96); }
+  
+  #user-badge { display: none; align-items: center; gap: 6px; background: var(--bg-surface); padding: 0 10px; height: 32px; border-radius: var(--radius-xl); border: 1px solid var(--border); font-family: var(--font-mono); box-shadow: var(--shadow-sm); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--danger); }
+  .status-dot.online { background: var(--success); }
+  .user-name-label { font-size: 10px; font-weight: 800; color: var(--text-dark); text-transform: uppercase; }
+
+  .workspace-layout { 
+    flex: 1; 
+    display: flex; 
+    flex-direction: column; 
+    min-height: 0; 
+    position: relative; 
+  }
+
+  /* GPS Map View & UI Additions */
+  #map-view {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    z-index: 10;
+    position: relative;
+  }
+  
+  #map-radar-overlay {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    pointer-events: none;
+  }
+
+  .radar-badge {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(8px);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--primary-dark);
+    border: 1px solid var(--primary-light);
+    box-shadow: var(--shadow-md);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    letter-spacing: 0.5px;
+  }
+  
+  .leaflet-bottom { padding-bottom: 90px !important; }
+
+  /* Map Marker Animation */
+  .driver-marker-pulse {
+    background: var(--primary);
+    color: white;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.5);
+    border: 2px solid white;
+    animation: mapMarkerPulse 2s infinite;
+  }
+  @keyframes mapMarkerPulse {
+    0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.6); }
+    70% { box-shadow: 0 0 0 12px rgba(79, 70, 229, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+  }
+
+  /* Improved Driver Dash Feed - Accordions */
+  #market-feed { 
+    flex: 1; 
+    overflow-y: auto; 
+    -webkit-overflow-scrolling: touch;
+    padding: 16px;
+    padding-bottom: 120px; 
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Accordion Task Groups */
+  .task-group {
+    background: var(--bg-surface);
+    border: 1px solid rgba(255,255,255,0.6);
+    border-radius: var(--radius-xl);
+    margin-bottom: 12px;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.2s;
+    overflow: hidden;
+  }
+  .task-group-header {
+    padding: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    font-size: 14px;
+    color: var(--text-dark);
+    background: rgba(255,255,255,0.5);
+  }
+  .task-group-header:active { background: rgba(0,0,0,0.02); }
+  .task-group-content {
+    display: none;
+    padding: 0 16px 16px 16px;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .task-group.open .task-group-content {
+    display: flex;
+    animation: slideUpFade 0.2s ease-out;
+  }
+  .task-group.open .task-group-header {
+    border-bottom: 1px dashed var(--border);
+    margin-bottom: 12px;
+  }
+  
+  /* Compact Lightweight Cards */
+  .compact-card {
+    padding: 12px 14px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    transition: transform 0.1s, box-shadow 0.1s, border-color 0.2s;
+  }
+  .compact-card:active {
+    transform: scale(0.98);
+  }
+  .compact-card:hover {
+    border-color: var(--primary-light);
+  }
+  .cc-route {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-dark);
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 220px;
+  }
+  .cc-details {
+    font-size: 11px;
+    color: var(--sys-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 220px;
+  }
+  .cc-price {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--primary-dark);
+    font-family: var(--font-mono);
+  }
+  .badge-count {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  
+  .empty-state { 
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 60px 20px; color: var(--sys-text); font-size: 14px; font-weight: 500; text-align: center; gap: 12px; width: 100%;
+    background: var(--bg-surface); border-radius: var(--radius-xl); border: 1px dashed var(--border);
+  }
+  .empty-state .lucide { width: 36px; height: 36px; color: var(--primary-light); }
+  
+  /* --- Floating Bottom Nav Bar --- */
+  .bottom-nav-bar {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 40px;
+    box-shadow: var(--shadow-lg);
+    z-index: 1500;
+    width: 90%;
+    max-width: 400px;
+    padding: 8px 16px;
+    transition: all 0.3s ease;
+  }
+
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--sys-text);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+
+  .nav-item:hover {
+    color: var(--primary);
+    background: var(--bg-app);
+    transform: translateY(-2px);
+  }
+  
+  .nav-item .lucide { width: 22px; height: 22px; }
+
+  .nav-item.main-action {
+    background: var(--primary-gradient);
+    color: white;
+    width: 56px;
+    height: 56px;
+    box-shadow: 0 0 0 6px #ffffff, var(--shadow-glow);
+    transform: translateY(-20px);
+  }
+  
+  body[data-theme="driver"] .nav-item.main-action {
+    box-shadow: 0 0 0 6px #ffffff, var(--shadow-glow);
+  }
+
+  .nav-item.main-action:hover {
+    transform: translateY(-22px) scale(1.05);
+    background: var(--primary-gradient);
+    color: white;
+  }
+
+  /* Driver Broadcast Indicator inside Nav */
+  .broadcast-indicator {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: var(--danger);
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid white;
+    animation: pulseGlow 2s infinite;
+    display: none;
+  }
+  body[data-theme="driver"] .broadcast-indicator {
+    display: block;
+    background: var(--success);
+  }
+  
+  .nav-item.main-action .lucide { width: 26px; height: 26px; }
+  
+  /* Details Modal Classes */
+  .card-header { display: flex; justify-content: space-between; align-items: center; width: 100%; flex-wrap: wrap; gap: 6px; }
+  .card-header-left { display: flex; align-items: center; gap: 8px; }
+  .card-type { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-family: var(--font-mono); font-weight: 700; color: var(--primary-dark); background: var(--primary-light); padding: 4px 8px; border-radius: var(--radius-sm); }
+  .card-price { font-size: 18px; font-family: var(--font-mono); font-weight: 800; color: var(--text-dark); letter-spacing: -0.5px; }
+  
+  .card-route { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--sys-text); background: rgba(0,0,0,0.02); padding: 10px; border-radius: var(--radius-md); }
+  .card-route-item { display: flex; gap: 8px; align-items: flex-start; }
+  .route-icon { margin-top: 2px; }
+  .card-route strong { color: var(--text-dark); font-weight: 600; line-height: 1.3; word-break: break-word; flex: 1; }
+  .addr-hash { font-size: 10px; font-family: var(--font-mono); color: #94a3b8; font-weight: 500; display: block; margin-top: 2px;}
+  
+  .card-details-box { padding: 10px; background: var(--bg-app); border-radius: var(--radius-sm); font-size: 13px; color: var(--text-dark); border: 1px dashed var(--border); }
+  
+  .card-client { font-size: 11px; font-family: var(--font-mono); display: flex; align-items: center; justify-content: space-between; color: var(--sys-text); }
+  .client-badge { display: flex; align-items: center; gap: 4px; background: #f8fafc; padding: 4px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); color: var(--text-dark); font-weight: 700; }
+
+  .driver-profile-card { display: flex; gap: 14px; align-items: center; background: var(--bg-surface); padding: 14px; border-radius: var(--radius-lg); border: 1px solid var(--border); margin-top: 10px; box-shadow: var(--shadow-sm); }
+  .driver-avatar { width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--primary-light); background: var(--bg-app); object-fit: cover; }
+  .driver-info { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sys-text); }
+  .driver-info strong { font-size: 15px; color: var(--text-dark); }
+  
+  .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 3000; display: none; align-items: center; justify-content: center; padding: 16px; opacity: 0; transition: opacity 0.25s ease; }
+  .modal-overlay.open { display: flex; opacity: 1; }
+  .modal-overlay.open .modal-card { animation: popIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+  
+  .modal-card { background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(255,255,255,0.5); width: 100%; max-width: 450px; border-radius: var(--radius-xl); padding: 24px; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; max-height: 90vh; overflow-y: auto; }
+  
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .modal-title { font-size: 18px; font-weight: 800; color: var(--text-dark); display: flex; align-items: center; gap: 8px; }
+  .btn-close { background: var(--bg-app); border: none; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; color: var(--sys-text); display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .btn-close:hover { background: var(--danger-light); color: var(--danger); transform: rotate(90deg); }
+  
+  .input-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  label { font-size: 11px; font-weight: 700; font-family: var(--font-mono); color: var(--sys-text); margin-bottom: -4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  input, select, textarea { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 14px; background: rgba(255,255,255,0.5); outline: none; font-family: var(--font-sans); transition: all 0.2s; }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); background: #ffffff; box-shadow: 0 0 0 3px var(--primary-light); }
+  textarea { resize: vertical; min-height: 80px; }
+  
+  .btn-full { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px; background: var(--primary-gradient); color: white; border: none; border-radius: var(--radius-md); font-weight: 700; font-size: 14px; cursor: pointer; flex-shrink: 0; box-shadow: var(--shadow-md); transition: all 0.2s; }
+  .btn-full:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg), var(--shadow-glow); }
+
+  .history-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; min-height: 0;}
+  .history-item { border: 1px solid var(--border); background: var(--bg-surface); padding: 14px; border-radius: var(--radius-lg); display: flex; flex-direction: column; gap: 8px; transition: transform 0.2s; }
+  .history-item:hover { transform: scale(1.02); border-color: var(--primary-light); }
+  .history-item .h-head { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--sys-text); border-bottom: 1px dashed var(--border); padding-bottom: 8px; }
+  .history-item .h-body { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 15px; margin-top: 4px; }
+  .history-item .h-peer { color: var(--primary); font-family: var(--font-mono); font-weight: 600; background: var(--primary-light); padding: 2px 6px; border-radius: 4px;}
+
+  #active-order-view { 
+    position: fixed; inset: 0; background: var(--bg-app-grad); 
+    z-index: 2500; display: flex; flex-direction: column; 
+    transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+    width: 100vw; height: 100dvh;
+  }
+  #active-order-view.open { transform: translateX(0); }
+  
+  .active-header { padding: 12px 16px; background: rgba(255,255,255,0.8); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; height: 60px; }
+  .active-title { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; color: var(--text-dark); }
+  
+  #tx-bar { padding: 14px 16px; background: rgba(254, 252, 232, 0.9); backdrop-filter: blur(8px); color: #854d0e; font-size: 14px; display: flex; flex-direction: column; gap: 10px; text-align: center; border-bottom: 1px solid #fef08a; flex-shrink: 0; box-shadow: var(--shadow-sm); }
+  #tx-bar.green { background: rgba(240, 253, 244, 0.9); color: #166534; border-bottom-color: #bbf7d0; }
+  #tx-bar.blue { background: rgba(239, 246, 255, 0.9); color: #1e40af; border-bottom-color: #bfdbfe; }
+  
+  .tx-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 12px; border-radius: var(--radius-md); font-weight: 700; border: none; cursor: pointer; background: var(--primary-gradient); color: white; transition: all 0.2s; font-size: 14px; box-shadow: var(--shadow-sm); }
+  .tx-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .tx-btn.secondary { background: white; color: var(--text-dark); border: 1px solid var(--border); }
+
+  #chat-modal {
+    position: fixed; inset: 0; background: var(--bg-app); z-index: 4000;
+    display: flex; flex-direction: column;
+    transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 100vw; height: 100dvh;
+  }
+  #chat-modal.open { transform: translateY(0); }
+
+  .chat-header {
+    padding: 12px 16px; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; height: 60px;
+  }
+  
+  #chat-history { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; background: var(--bg-app-grad); min-height: 0; scroll-behavior: smooth; }
+  
+  .msg-wrap { display: flex; width: 100%; flex-direction: column; animation: slideUpFade 0.2s ease-out forwards; }
+  .msg-sys { align-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-family: var(--font-mono); color: var(--sys-text); background: rgba(255,255,255,0.8); backdrop-filter: blur(4px); padding: 6px 12px; border-radius: 12px; border: 1px solid var(--border); margin: 6px 0; }
+  .msg-name { font-size: 11px; font-weight: 700; color: var(--sys-text); margin-bottom: 4px; margin-left: 8px; }
+  
+  .msg-bubble { max-width: 85%; padding: 12px 16px; border-radius: 18px; font-size: 14px; line-height: 1.5; box-shadow: var(--shadow-sm); position: relative; word-wrap: break-word; }
+  .msg-wrap.me { align-items: flex-end; } 
+  .msg-wrap.me .msg-bubble { background: var(--primary-gradient); color: white; border-bottom-right-radius: 4px; }
+  .msg-wrap.them { align-items: flex-start; } 
+  .msg-wrap.them .msg-bubble { background: var(--bg-surface); border: 1px solid rgba(0,0,0,0.05); border-bottom-left-radius: 4px; color: var(--text-dark); }
+  
+  #chat-controls { padding: 12px 16px; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(16px); display: flex; gap: 8px; align-items: center; padding-bottom: max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); flex-shrink: 0; }
+  #chat-controls input { flex: 1; border-radius: 24px; padding: 12px 16px; border: 1px solid var(--border); font-size: 14px; background: rgba(0,0,0,0.02); transition: all 0.2s; }
+  #chat-controls input:focus { background: white; border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px var(--primary-light); }
+  
+  .btn-icon { background: var(--primary-gradient); color: white; border: none; border-radius: 50%; width: 40px; height: 40px; display: flex; justify-content: center; align-items: center; cursor: pointer; flex-shrink: 0; transition: all 0.2s; box-shadow: var(--shadow-md); }
+  .btn-icon:hover { transform: scale(1.1); box-shadow: var(--shadow-lg); }
+  .btn-icon.alt { background: white; color: var(--sys-text); border: 1px solid var(--border); box-shadow: none; }
+  .btn-icon.alt:hover { background: var(--bg-app); color: var(--text-dark); }
+  
+  .ledger-header { padding: 14px 16px; font-size: 12px; font-family: var(--font-mono); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; background: #0f172a; }
+  .ledger-table-header { display: grid; grid-template-columns: 60px 90px 1fr 80px; padding: 10px 16px; background: #0b1120; font-family: var(--font-mono); font-size: 10px; color: #475569; border-bottom: 1px solid #1e293b; font-weight: 700; gap: 8px; }
+  .ledger-stream { flex: 1; overflow-y: auto; font-family: var(--font-mono); font-size: 11px; display: flex; flex-direction: column; background: #0f172a; min-height: 0;}
+  .ledger-row { display: grid; grid-template-columns: 60px 90px 1fr 80px; padding: 12px 16px; border-bottom: 1px dashed #1e293b; align-items: center; gap: 8px; transition: background 0.2s; }
+  .ledger-row:hover { background: #1e293b; }
+  .ledger-time { color: #64748b; font-size: 10px; }
+  .ledger-user-name { color: #38bdf8; font-size: 11px; font-weight: 700; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ledger-method { color: #a78bfa; font-weight: 700; font-size: 10px; background: #2e1065; padding: 4px 8px; border-radius: 4px; width: max-content; border: 1px solid #4c1d95; display: inline-block; }
+  .ledger-status { text-align: right; color: #34d399; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  
+  <header>
+    <div class="logo-area" onclick="window.location.reload()">
+      <div class="logo-sub"><i data-lucide="zap" style="color: #f59e0b;"></i> CamiGO</div>
+    </div>
+
+    <div class="role-toggle-wrapper">
+      <div class="role-option active" id="role-rider-btn" onclick="switchRole('rider')">Client</div>
+      <div class="role-option" id="role-driver-btn" onclick="switchRole('driver')">Driver</div>
+    </div>
+
+    <div class="nav-actions">
+      <!-- Persistent active mission restore button -->
+      <button id="btn-resume-mission" class="btn-nav primary hidden" onclick="resumeActiveOrder()" style="animation: pulseGlow 2s infinite; padding: 4px 10px;">
+        <i data-lucide="zap"></i> Active
+      </button>
+      <div id="user-badge">
+        <div class="status-dot online"></div>
+        <span class="user-name-label" id="ui-username">USR</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace-layout">
+    <!-- Overlay for the Map Radar View -->
+    <div id="map-radar-overlay" class="hidden">
+       <div class="radar-badge"><span class="status-dot online"></span> LIVE: CAMIGUIN NETWORK</div>
+    </div>
+
+    <!-- Map View for Clients -->
+    <div id="map-view" class="hidden"></div>
+    
+    <!-- Main Feed Dropdowns for Drivers -->
+    <main id="market-feed">
+      <div class="empty-state">
+        <i data-lucide="inbox"></i>
+        <span>Loading interface...</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- Floating Bottom Nav Bar -->
+  <div class="bottom-nav-bar">
+    <button class="nav-item" onclick="window.openModal('ledger-modal')" title="Public Ledger">
+      <i data-lucide="activity"></i>
+    </button>
+    
+    <!-- Central Elevated Action Button -->
+    <button class="nav-item main-action" id="nav-post-btn" title="Action">
+      <i data-lucide="plus" id="nav-main-icon"></i>
+      <span class="broadcast-indicator"></span>
+    </button>
+
+    <button class="nav-item" id="nav-history-btn" title="Personal Vault">
+      <i data-lucide="hard-drive"></i>
+    </button>
+  </div>
+
+  <!-- Order Details Modal -->
+  <div id="order-details-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title"><i data-lucide="file-text" style="color:var(--primary);"></i> Mission Details</div>
+        <button class="btn-close" onclick="closeModal('order-details-modal')"><i data-lucide="x"></i></button>
+      </div>
+      <div id="order-details-body" style="display:flex; flex-direction:column; gap:12px;">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Order View (Full Screen) -->
+  <div id="active-order-view">
+    <div class="active-header">
+       <button class="btn-icon alt" onclick="closeActiveOrder()"><i data-lucide="arrow-left"></i></button>
+       <div class="active-title"><i data-lucide="activity" style="color:var(--primary);"></i> Active Mission</div>
+       <button class="btn-icon alt" style="color: var(--danger); border-color: var(--danger-light);" onclick="window.forceReset()" title="Reset"><i data-lucide="rotate-ccw"></i></button>
+    </div>
+    
+    <div id="tx-bar"></div>
+    
+    <div id="active-order-details" style="padding: 16px; flex: 1; overflow-y: auto;"></div>
+    
+    <div style="padding: 16px; background: rgba(255,255,255,0.9); backdrop-filter: blur(16px); border-top: 1px solid var(--border); flex-shrink: 0; box-shadow: 0 -4px 12px rgba(0,0,0,0.03);">
+       <button class="btn-full" onclick="openChatModal()" style="position:relative; font-size: 15px; padding: 16px;">
+          <i data-lucide="message-square"></i> Open Encrypted Chat
+          <span id="chat-unread-badge" class="hidden" style="position:absolute; top:-8px; right:-8px; background:var(--danger); color:white; border-radius:50%; width:24px; height:24px; font-size:12px; display:flex; align-items:center; justify-content:center; font-weight:bold; border: 2px solid white; box-shadow: var(--shadow-sm);">0</span>
+       </button>
+    </div>
+  </div>
+
+  <!-- Chat Modal (Full Screen) -->
+  <div id="chat-modal">
+    <div class="chat-header">
+       <div class="modal-title"><i data-lucide="shield-check" style="color:var(--primary);"></i> P2P Chat</div>
+       <button class="btn-icon alt" onclick="closeChatModal()"><i data-lucide="chevron-down"></i></button>
+    </div>
+    <div id="chat-history"></div>
+    <footer id="chat-controls">
+      <button id="reconnectP2PBtn" class="btn-icon alt" title="Force Reconnect" style="display:none;">
+        <i data-lucide="plug"></i>
+      </button>
+      <button id="attachBtn" class="btn-icon alt" title="Send Photo">
+        <i data-lucide="camera"></i>
+      </button>
+      <input type="file" id="photoInput" accept="image/*" capture="environment" class="hidden" />
+      <input id="chatInput" placeholder="Message peer securely..." autocomplete="off" disabled />
+      <button id="sendBtn" class="btn-icon" disabled>
+        <i data-lucide="send"></i>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Login Modal -->
+  <div id="login-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title"><i data-lucide="user-check" style="color:var(--primary);"></i> Identity Setup</div>
+        <button class="btn-close" onclick="closeModal('login-modal')"><i data-lucide="x"></i></button>
+      </div>
+      <div class="input-group">
+        <input id="name" placeholder="Full Name" autocomplete="off" />
+        <input id="phone" placeholder="GCash Number" type="tel" />
+      </div>
+      <div class="input-group hidden" id="driver-fields">
+        <input id="driver-vehicle" placeholder="Vehicle Make/Model (e.g. Honda Click)" />
+        <input id="driver-plate" placeholder="Plate Number" style="text-transform: uppercase;" />
+        <label style="color: var(--danger); margin-top: 8px;">Ministify Auth Signature</label>
+        <input id="driver-pin" type="password" placeholder="System Pin" />
+      </div>
+      <button class="btn-full" id="initBtn">Authenticate <i data-lucide="arrow-right"></i></button>
+    </div>
+  </div>
+
+  <!-- Post Order Modal -->
+  <div id="post-order-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title"><i data-lucide="edit-3" style="color:var(--primary);"></i> Create Request</div>
+        <button class="btn-close" onclick="closeModal('post-order-modal')"><i data-lucide="x"></i></button>
+      </div>
+      <div class="input-group">
+        <label>Task Type</label>
+        <select id="task-type">
+          <option value="Shopping">🛒 Pabili (Shopping)</option>
+          <option value="Errand">📦 Pasugo (Errand)</option>
+          <option value="Ride">🛵 Pasakay (Ride)</option>
+        </select>
+        
+        <div id="dynamic-context-fields" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+        <label>Pickup / Origin</label>
+        <div style="display:flex; gap:10px;">
+          <select id="pu-muni" style="flex:1;"></select>
+          <select id="pu-brgy" style="flex:1;"></select>
+        </div>
+        <input id="pu-exact" placeholder="Landmark/Store (e.g. Port)" />
+
+        <label>Dropoff / Destination</label>
+        <div style="display:flex; gap:10px;">
+          <select id="do-muni" style="flex:1;"></select>
+          <select id="do-brgy" style="flex:1;"></select>
+        </div>
+        <input id="do-exact" placeholder="Landmark/House (e.g. Plaza)" />
+
+        <label>Suggested Fare (₱)</label>
+        <input id="fare" type="number" placeholder="Fare (₱)" style="font-weight: 800; color: var(--primary-dark); font-size: 18px; background: var(--primary-light);" />
+      </div>
+      <button class="btn-full" id="broadcast-trigger"><i data-lucide="radio"></i> Broadcast to Network</button>
+    </div>
+  </div>
+
+  <!-- History Modal -->
+  <div id="history-modal" class="modal-overlay">
+    <div class="modal-card" style="height: 85vh; max-width: 500px;">
+      <div class="modal-header">
+        <div class="modal-title"><i data-lucide="hard-drive" style="color:var(--primary);"></i> Local Vault</div>
+        <button class="btn-close" onclick="closeModal('history-modal')"><i data-lucide="x"></i></button>
+      </div>
+      <div class="history-list" id="history-list-container">
+        <div class="empty-state">
+          <i data-lucide="file-search"></i>
+          <span>No history found.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ledger Modal -->
+  <div id="ledger-modal" class="modal-overlay">
+    <div class="modal-card" style="background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(16px); padding: 0; overflow: hidden; display: flex; flex-direction: column; height: 85vh; max-width: 600px; border: 1px solid rgba(255,255,255,0.1);">
+      <div class="ledger-header">
+        <div><i data-lucide="activity" style="width:14px;height:14px;display:inline-block;margin-right:6px;vertical-align:-2px;"></i> Network Ledger</div>
+        <div style="font-family: var(--font-mono); font-size: 10px; color: #10b981; display: flex; align-items: center; gap: 6px;">
+          <span class="status-dot online" style="width: 8px; height: 8px; display: inline-block;"></span> LIVE SYNC
+        </div>
+      </div>
+      <div class="ledger-table-header">
+        <div>TIME</div>
+        <div>NODE</div>
+        <div>ACTION</div>
+        <div style="text-align: right;">STATUS</div>
+      </div>
+      <div class="ledger-stream" id="ledger-stream" style="flex: 1; padding-bottom: 16px;">
+        <div class="ledger-row">
+          <div class="ledger-time">--:--</div>
+          <div class="ledger-user-name">SYS</div>
+          <div><span class="ledger-method">INIT</span></div>
+          <div class="ledger-status"><i data-lucide="check-circle" style="width:12px;height:12px;"></i> OK</div>
+        </div>
+      </div>
+      <div style="padding: 16px; background: #0f172a; border-top: 1px solid #1e293b; flex-shrink: 0;">
+        <button class="btn-full" style="background: #1e293b; color: #e2e8f0; font-size: 14px; padding: 12px; box-shadow: none;" onclick="closeModal('ledger-modal')">Close Terminal</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, set, onValue, update, push, query, limitToLast, onChildAdded } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+  lucide.createIcons();
+
+  window.refreshIcons = () => {
+    setTimeout(() => { lucide.createIcons(); }, 10);
+  };
+
+  /* FIREBASE CONFIG */
+  const firebaseConfig = {
+    apiKey: "AIzaSyCTKzmIIgxZkk13Tjbc9axw7Yxdfi2eMqs",
+    authDomain: "tambay-ride-mesh.firebaseapp.com",
+    databaseURL: "https://tambay-ride-mesh-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "tambay-ride-mesh"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const auth = getAuth(app);
+
+  const AUTHORIZED_DRIVER_PINS = ['CDO2026', 'MINT11', '1234'];
+
+  window.myId = null; window.myRole = 'rider'; window.myProfile = {};
+  window.peer = null; window.conn = null; window.myRideKey = null; 
+  window.currentRideData = null; 
+  window.marketDataCache = [];
+  window.lastValidItemsStr = ""; // Diff state checker
+  window.openGroups = { 'Ride': true, 'Shopping': true, 'Errand': true }; // Accordion state
+  
+  window.activeFbChatKey = null;
+  window.fbChatUnsub = null;
+  window.negotiationUnsub = null;
+
+  /* GPS BROADCASTING STATE */
+  let watchPositionId = null;
+  let driverMapMarkers = {};
+  let leafletMap = null;
+  let driverLocationsUnsub = null;
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  
+  document.addEventListener('click', () => {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }, { once: true });
+
+  window.playAlert = (type = 'ping') => {
+    if (audioCtx.state === 'suspended') return;
+    const osc = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    osc.connect(gainNode); gainNode.connect(audioCtx.destination);
+    if (type === 'ping') {
+      osc.type = 'sine'; osc.frequency.setValueAtTime(880, audioCtx.currentTime); 
+      gainNode.gain.setValueAtTime(0.03, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+    } else if (type === 'notify') {
+      osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.08); 
+      gainNode.gain.setValueAtTime(0.03, audioCtx.currentTime); gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.2);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+    }
+  };
+
+  const marketFeed = document.getElementById('market-feed');
+  const mapViewContainer = document.getElementById('map-view');
+  const activeOrderView = document.getElementById('active-order-view');
+  const txBar = document.getElementById('tx-bar');
+  const chatHistory = document.getElementById('chat-history');
+  const ledgerStream = document.getElementById('ledger-stream');
+  const historyListContainer = document.getElementById('history-list-container');
+   
+  const userBadge = document.getElementById('user-badge');
+  const uiUsername = document.getElementById('ui-username');
+  const btnResumeMission = document.getElementById('btn-resume-mission');
+  
+  window.chatUnreadCount = 0;
+  window.disableUnreadIncrement = false;
+  const chatBadge = document.getElementById('chat-unread-badge');
+
+  function incrementUnread() {
+    const chatModal = document.getElementById('chat-modal');
+    if (chatModal.classList.contains('open') && !window.disableUnreadIncrement) return;
+    window.chatUnreadCount++;
+    chatBadge.textContent = window.chatUnreadCount;
+    chatBadge.classList.remove('hidden');
+  }
+
+  function resetUnread() {
+    window.chatUnreadCount = 0;
+    chatBadge.classList.add('hidden');
+  }
+
+  window.openChatModal = () => {
+    document.getElementById('chat-modal').classList.add('open');
+    resetUnread();
+    setTimeout(() => { chatHistory.scrollTop = chatHistory.scrollHeight; }, 100);
+  };
+
+  window.closeChatModal = () => {
+    document.getElementById('chat-modal').classList.remove('open');
+  };
+
+  function checkActiveMissionUI() {
+     if (window.myRideKey && window.currentRideData && !['completed', 'cancelled'].includes(window.currentRideData.status)) {
+         btnResumeMission.classList.remove('hidden');
+     } else {
+         btnResumeMission.classList.add('hidden');
+     }
+  }
+
+  window.resumeActiveOrder = () => {
+     if (window.myRideKey) {
+        activeOrderView.classList.add('open');
+        setTimeout(() => chatHistory.scrollTop = chatHistory.scrollHeight, 100);
+     }
+  };
+
+  /* Navigation & Broadcasting Control */
+  function updateNavUI() {
+    const postBtn = document.getElementById('nav-post-btn');
+    const navIcon = document.getElementById('nav-main-icon');
+    
+    if (window.myRole === 'rider') {
+      navIcon.setAttribute('data-lucide', 'plus');
+      postBtn.title = "Post Request";
+      postBtn.onclick = () => {
+        if (!window.myId) triggerCardLogin('rider');
+        else window.openModal('post-order-modal');
+      };
+    } else {
+      navIcon.setAttribute('data-lucide', 'radar');
+      postBtn.title = "Live Broadcasting";
+      postBtn.onclick = () => {
+        alert("GPS Telemetry is broadcasting to the network automatically while in Agent mode.");
+      };
+    }
+    window.refreshIcons();
+  }
+
+  updateNavUI();
+
+  /* GPS BROADCASTING LOGIC */
+  function startDriverBroadcasting() {
+    if (!navigator.geolocation) {
+      console.warn("Geolocation not supported");
+      return;
+    }
+    
+    if (watchPositionId) navigator.geolocation.clearWatch(watchPositionId);
+    
+    watchPositionId = navigator.geolocation.watchPosition(
+      (position) => {
+        if (!window.myId) return;
+        const { latitude, longitude } = position.coords;
+        set(ref(db, `tambay_mesh_locations/${window.myId}`), {
+          lat: latitude,
+          lng: longitude,
+          name: window.myProfile.name || 'Agent',
+          type: window.myProfile.vehicle || 'Node',
+          timestamp: Date.now()
+        });
+      },
+      (error) => {
+        console.warn("GPS Error:", error);
+      },
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 5000 }
+    );
+  }
+
+  function stopDriverBroadcasting() {
+    if (watchPositionId) {
+      navigator.geolocation.clearWatch(watchPositionId);
+      watchPositionId = null;
+    }
+    if (window.myId) {
+      set(ref(db, `tambay_mesh_locations/${window.myId}`), null);
+    }
+  }
+
+  /* LEAFLET MAP LOGIC (CLIENT VIEW) */
+  function initLeafletMap() {
+    if (leafletMap) {
+      setTimeout(() => { leafletMap.invalidateSize(); }, 300);
+      return;
+    }
+    
+    leafletMap = L.map('map-view', { zoomControl: false }).setView([9.1914, 124.7153], 13);
+    
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap',
+      maxZoom: 19
+    }).addTo(leafletMap);
+
+    L.circle([9.1914, 124.7153], {
+      color: 'var(--primary)',
+      fillColor: 'var(--primary-light)',
+      fillOpacity: 0.15,
+      radius: 8000,
+      weight: 1,
+      dashArray: '5, 5'
+    }).addTo(leafletMap);
+  }
+
+  function listenToDriverLocations() {
+    if (driverLocationsUnsub) return;
+    
+    driverLocationsUnsub = onValue(ref(db, 'tambay_mesh_locations'), (snapshot) => {
+      const data = snapshot.val() || {};
+      const now = Date.now();
+      
+      Object.keys(driverMapMarkers).forEach(key => {
+        if (!data[key]) {
+          leafletMap.removeLayer(driverMapMarkers[key]);
+          delete driverMapMarkers[key];
+        }
+      });
+      
+      Object.keys(data).forEach(key => {
+        const loc = data[key];
+        if (now - loc.timestamp > 300000) {
+            if (driverMapMarkers[key]) {
+                leafletMap.removeLayer(driverMapMarkers[key]);
+                delete driverMapMarkers[key];
+            }
+            return;
+        }
+
+        if (driverMapMarkers[key]) {
+          driverMapMarkers[key].setLatLng([loc.lat, loc.lng]);
+        } else {
+          const customIcon = L.divIcon({
+            className: 'custom-driver-icon',
+            html: `<div class="driver-marker-pulse"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg></div>`,
+            iconSize: [32, 32],
+            iconAnchor: [16, 16],
+            popupAnchor: [0, -16]
+          });
+
+          const marker = L.marker([loc.lat, loc.lng], { icon: customIcon }).addTo(leafletMap);
+          marker.bindPopup(`<strong style="font-size:14px;">${loc.name}</strong><br/><span style="color:var(--sys-text);">${loc.type}</span>`);
+          driverMapMarkers[key] = marker;
+        }
+      });
+    });
+  }
+
+  function stopListeningToDriverLocations() {
+    if (driverLocationsUnsub) {
+      driverLocationsUnsub();
+      driverLocationsUnsub = null;
+    }
+    Object.keys(driverMapMarkers).forEach(key => {
+      leafletMap.removeLayer(driverMapMarkers[key]);
+    });
+    driverMapMarkers = {};
+  }
+
+  /* Role Toggle Logic */
+  window.switchRole = (targetRole) => {
+    if (window.myRole === targetRole) return;
+    
+    document.getElementById('role-rider-btn').classList.toggle('active', targetRole === 'rider');
+    document.getElementById('role-driver-btn').classList.toggle('active', targetRole === 'driver');
+    
+    if (!window.myId || !window.myProfile.name) {
+      window.myRole = targetRole; 
+      triggerCardLogin(targetRole);
+      return;
+    }
+
+    if (targetRole === 'driver') {
+      const pin = prompt("Ministify Admin Pin required to activate Driver mode:");
+      if (!AUTHORIZED_DRIVER_PINS.includes(pin)) {
+        alert("Invalid identity signature. Reverting to Client.");
+        document.getElementById('role-rider-btn').classList.add('active');
+        document.getElementById('role-driver-btn').classList.remove('active');
+        return;
+      }
+    }
+
+    window.myRole = targetRole;
+    document.body.setAttribute('data-theme', window.myRole);
+    window.lastValidItemsStr = ""; // Reset diff string to force a full re-render on switch
+    VaultDB.saveProfile({ 
+       role: window.myRole, 
+       name: window.myProfile.name, 
+       phone: window.myProfile.phone,
+       vehicle: window.myProfile.vehicle,
+       plate: window.myProfile.plate
+    });
+    
+    updateNavUI();
+    renderMarketFeed();
+  };
+
+  const CAMIGUIN_DATA = {
+    "Mambajao": ["Agoho", "Anito", "Balbagon", "Baylao", "Benhaan", "Bug-ong", "Kuguita", "Magting", "Naasag", "Pandan", "Poblacion", "Soro-soro", "Tagdo", "Tupsan", "Yumbing"],
+    "Mahinog": ["Benoni", "Binatubo", "Catohugan", "Hubangon", "Owakan", "Poblacion", "Puntod", "San Isidro", "San Jose", "San Miguel", "San Roque", "Tubod", "Tupsan Pequeño"],
+    "Guinsiliban": ["Butay", "Cabuan", "Cantaan", "Liong", "Maac", "North Poblacion", "South Poblacion"],
+    "Sagay": ["Alangilan", "Bacnit", "Balite", "Bonbon", "Bugang", "Cuña", "Manuyog", "Mayana", "Poblacion"],
+    "Catarman": ["Alga", "Bonbon", "Bura", "Catibac", "Compol", "Lawigan", "Liloan", "Looc", "Mainit", "Manduao", "Panghiawan", "Poblacion", "Santo Niño", "Tangaro"]
+  };
+
+  function initLocations() {
+    const munis = Object.keys(CAMIGUIN_DATA);
+    const options = munis.map(m => `<option value="${m}">${m}</option>`).join('');
+    
+    const puMuni = document.getElementById('pu-muni');
+    const doMuni = document.getElementById('do-muni');
+    puMuni.innerHTML = options;
+    doMuni.innerHTML = options;
+
+    puMuni.addEventListener('change', () => { window.populateBrgy('pu-muni', 'pu-brgy'); window.calcFare(); });
+    doMuni.addEventListener('change', () => { window.populateBrgy('do-muni', 'do-brgy'); window.calcFare(); });
+
+    window.populateBrgy('pu-muni', 'pu-brgy');
+    window.populateBrgy('do-muni', 'do-brgy');
+  }
+
+  window.populateBrgy = (muniId, brgyId) => {
+    const muni = document.getElementById(muniId).value;
+    const brgys = CAMIGUIN_DATA[muni] || [];
+    document.getElementById(brgyId).innerHTML = brgys.map(b => `<option value="${b}">${b}</option>`).join('');
+  };
+
+  window.renderDynamicFields = () => {
+    const type = document.getElementById('task-type').value;
+    const container = document.getElementById('dynamic-context-fields');
+    
+    if (type.includes('Shopping')) {
+      container.innerHTML = `
+        <textarea id="task-details" placeholder="List items (e.g. 2kg Rice)..." rows="3"></textarea>
+        <input id="est-cost" type="number" placeholder="Est. Groceries Cost (₱)" />
+      `;
+    } else if (type.includes('Errand')) {
+      container.innerHTML = `
+        <textarea id="task-details" placeholder="Instructions (e.g. Pick up document)..." rows="3"></textarea>
+      `;
+    } else if (type.includes('Ride')) {
+      container.innerHTML = `
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label style="margin:0; flex:1;">Number of Passengers:</label>
+          <input id="pax-count" type="number" min="1" max="4" value="1" style="width:80px; text-align:center; font-size:18px; font-weight:bold; background: var(--bg-app);" onchange="window.calcFare()" />
+        </div>
+      `;
+    }
+    window.calcFare();
+  };
+
+  window.calcFare = () => {
+    const pu = document.getElementById('pu-muni').value;
+    const doLoc = document.getElementById('do-muni').value;
+    if(!pu || !doLoc) return;
+
+    const towns = ["Mambajao", "Mahinog", "Guinsiliban", "Sagay", "Catarman"];
+    let idx1 = towns.indexOf(pu);
+    let idx2 = towns.indexOf(doLoc);
+    let diff = Math.abs(idx1 - idx2);
+    let distance = Math.min(diff, 5 - diff);
+
+    let baseFare = 0;
+    if (distance === 0) baseFare = 80; 
+    else if (distance === 1) baseFare = 150; 
+    else if (distance === 2) baseFare = 250; 
+
+    const type = document.getElementById('task-type').value;
+    if (type.includes("Ride")) {
+       let pax = parseInt(document.getElementById('pax-count')?.value) || 1;
+       if (pax > 1) baseFare += (pax - 1) * 30; 
+    } else if (type.includes("Shopping")) {
+       baseFare += 40; 
+    } else if (type.includes("Errand")) {
+       baseFare += 20; 
+    }
+
+    document.getElementById('fare').value = baseFare;
+  };
+
+  document.getElementById('task-type').addEventListener('change', window.renderDynamicFields);
+  initLocations();
+  window.renderDynamicFields();
+
+  const PROFILE_DB_NAME = "MinistifyVaultDB";
+  const DB_VERSION = 2;
+
+  function openVaultDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(PROFILE_DB_NAME, DB_VERSION);
+      req.onupgradeneeded = e => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains("profile")) db.createObjectStore("profile", { keyPath: "id" });
+        if (!db.objectStoreNames.contains("active_ride")) db.createObjectStore("active_ride", { keyPath: "id" });
+        if (!db.objectStoreNames.contains("history")) db.createObjectStore("history", { keyPath: "timestamp" });
+        if (!db.objectStoreNames.contains("chat_logs")) {
+            const chatStore = db.createObjectStore("chat_logs", { keyPath: "msgId", autoIncrement: true });
+            chatStore.createIndex("rideKey", "rideKey", { unique: false });
+        }
+      };
+      req.onsuccess = e => resolve(e.target.result);
+      req.onerror = reject;
+    });
+  }
+
+  const VaultDB = {
+    async saveProfile(profileData) { try { const localDb = await openVaultDB(); localDb.transaction("profile", "readwrite").objectStore("profile").put({ id: "me", ...profileData }); } catch (e) {} },
+    async loadProfile() { try { const localDb = await openVaultDB(); return await new Promise(res => { const req = localDb.transaction("profile", "readonly").objectStore("profile").get("me"); req.onsuccess = e => res(e.target.result || null); req.onerror = () => res(null); }); } catch { return null; } },
+    async setActiveRide(rideKey) { try { const localDb = await openVaultDB(); localDb.transaction("active_ride", "readwrite").objectStore("active_ride").put({ id: "current", rideKey }); } catch (e) {} },
+    async getActiveRide() { try { const localDb = await openVaultDB(); return await new Promise(res => { const req = localDb.transaction("active_ride", "readonly").objectStore("active_ride").get("current"); req.onsuccess = e => res(e.target.result?.rideKey || null); req.onerror = () => res(null); }); } catch { return null; } },
+    async clearActiveRide() { try { const localDb = await openVaultDB(); localDb.transaction("active_ride", "readwrite").objectStore("active_ride").delete("current"); } catch (e) {} },
+    async saveTransactionRecord(record) { try { const localDb = await openVaultDB(); localDb.transaction("history", "readwrite").objectStore("history").put({ timestamp: Date.now(), ...record }); } catch (e) {} },
+    async loadHistoryLogs() { try { const localDb = await openVaultDB(); return await new Promise(res => { const req = localDb.transaction("history", "readonly").objectStore("history").getAll(); req.onsuccess = e => res(e.target.result.sort((a,b) => b.timestamp - a.timestamp)); req.onerror = () => res([]); }); } catch { return []; } },
+    async saveChat(rideKey, text, sender, isMine, isSys, photoData = null) { if(!rideKey) return; try { const localDb = await openVaultDB(); localDb.transaction("chat_logs", "readwrite").objectStore("chat_logs").add({ rideKey, text, sender, isMine, isSys, photoData, time: Date.now() }); } catch (e) {} },
+    async loadChats(rideKey) { if(!rideKey) return []; try { const localDb = await openVaultDB(); return await new Promise(res => { const store = localDb.transaction("chat_logs", "readonly").objectStore("chat_logs"); const index = store.index("rideKey"); const req = index.getAll(rideKey); req.onsuccess = e => res(e.target.result.sort((a,b) => a.time - b.time)); req.onerror = () => res([]); }); } catch { return []; } }
+  };
+
+  window.openModal = (id) => document.getElementById(id).classList.add('open');
+  window.closeModal = (id) => document.getElementById(id).classList.remove('open');
+
+  window.triggerCardLogin = (preferredRole) => {
+    window.myRole = preferredRole;
+    document.getElementById('driver-fields').classList.toggle('hidden', preferredRole !== 'driver');
+    
+    document.getElementById('role-rider-btn').classList.toggle('active', preferredRole === 'rider');
+    document.getElementById('role-driver-btn').classList.toggle('active', preferredRole === 'driver');
+    
+    window.openModal('login-modal');
+  };
+
+  window.forceReset = async () => {
+    if (confirm("⚠️ Emergency Reset: Are you sure you want to clear your local session?")) {
+      await VaultDB.clearActiveRide();
+      if (window.myRole === 'rider' && window.myRideKey && window.currentRideData && window.currentRideData.status === 'open') {
+        try {
+          await update(ref(db, 'tambay_rides/' + window.myRideKey), { status: 'cancelled' });
+          logToPublicLedger('CANCEL_ORDER', 'Client force-reset.', 'CANCELLED', window.myProfile?.name);
+        } catch (err) { console.warn("Could not cancel on network, local state cleared."); }
+      }
+      window.location.reload();
+    }
+  };
+
+  document.getElementById('nav-history-btn').onclick = async () => {
+    const logs = await VaultDB.loadHistoryLogs();
+    historyListContainer.innerHTML = '';
+    
+    if (logs.length === 0) {
+      historyListContainer.innerHTML = `
+        <div class="empty-state">
+          <i data-lucide="file-search"></i>
+          <span>No transaction history found in Vault.</span>
+        </div>`;
+    } else {
+      logs.forEach(log => {
+        const dateStr = new Date(log.timestamp).toLocaleString();
+        const el = document.createElement('div'); el.className = 'history-item';
+        el.innerHTML = `
+          <div class="h-head"><span>${dateStr}</span> <span>ID: ${log.rideKey.slice(-6)}</span></div>
+          <div class="h-body">
+            <span style="display:flex;align-items:center;gap:6px;"><i data-lucide="${log.taskType.includes('Ride') ? 'bike' : (log.taskType.includes('Shopping') ? 'shopping-cart' : 'package')}" style="color:var(--primary);"></i> ${log.taskType}</span>
+            <span style="color:var(--text-dark);">₱${log.fare}</span>
+          </div>
+          <div style="font-size:11px; margin-top:4px; display:flex; justify-content:space-between; align-items: center;">
+            <div>${log.role === 'rider' ? 'Driver' : 'Client'}: <span class="h-peer">${log.peerName}</span></div>
+            <div style="font-size:11px; font-weight:800; color:${log.status === 'completed' ? 'var(--success)' : 'var(--danger)'}">
+              ${log.status.toUpperCase()}
+            </div>
+          </div>
+        `;
+        historyListContainer.appendChild(el);
+      });
+    }
+    window.refreshIcons();
+    window.openModal('history-modal');
+  };
+
+  function logToPublicLedger(methodName, textMsg, statusCode, personName = 'SYSTEM') {
+    const timestamp = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+    push(ref(db, 'market_ledger_v2'), { 
+        time: timestamp, 
+        person: personName,
+        method: methodName.toUpperCase(), 
+        text: textMsg, 
+        status: statusCode.toUpperCase() 
+    }).catch(e => console.error(e));
+  }
+
+  const ledgerQuery = query(ref(db, 'market_ledger_v2'), limitToLast(30));
+  onValue(ledgerQuery, (snapshot) => {
+    ledgerStream.innerHTML = '';
+    let rows = [];
+    snapshot.forEach((child) => { rows.unshift(child.val()); });
+    if(rows.length === 0) {
+      ledgerStream.innerHTML = `<div style="color: #475569; padding: 16px; font-style: italic; text-align: center; font-size:12px;">No recent transactions on the network.</div>`;
+      return;
+    }
+    rows.forEach(data => {
+      const statusIcon = data.status === 'COMPLETED' ? 'check-circle' : (data.status === 'CANCELLED' ? 'x-circle' : 'activity');
+      const statusColor = data.status === 'COMPLETED' ? '#34d399' : (data.status === 'CANCELLED' ? '#f87171' : '#60a5fa');
+      const personDisplay = data.person ? data.person.split(' ')[0] : 'SYS';
+      
+      const el = document.createElement('div'); el.className = 'ledger-row';
+      el.innerHTML = `
+        <div class="ledger-time">${data.time}</div>
+        <div class="ledger-user-name" title="${data.person || 'System'}">${personDisplay}</div>
+        <div><span class="ledger-method">${data.method}</span></div>
+        <div class="ledger-status" style="color: ${statusColor}"><i data-lucide="${statusIcon}" style="width:12px;height:12px;"></i> ${data.status}</div>
+      `;
+      ledgerStream.appendChild(el);
+    });
+    window.refreshIcons();
+  });
+
+  let lastMarketCount = 0;
+  function loadMarketFeed() {
+    onValue(ref(db, 'tambay_rides'), (snapshot) => {
+      window.marketDataCache = [];
+      snapshot.forEach((child) => { window.marketDataCache.push({ key: child.key, ...child.val() }); });
+      
+      if (lastMarketCount !== 0 && window.marketDataCache.length > lastMarketCount) {
+        if (window.myRole === 'driver') window.playAlert('notify');
+      }
+      lastMarketCount = window.marketDataCache.length;
+      renderMarketFeed(); 
+    });
+  }
+
+  function getTaskIcon(type) {
+    if(type.includes('Ride')) return 'bike';
+    if(type.includes('Shopping')) return 'shopping-bag';
+    return 'package';
+  }
+
+  function getTaskTypeLabel(type) {
+    if(type.includes('Shopping')) return '🛒 Pabili';
+    if(type.includes('Errand')) return '📦 Pasugo';
+    if(type.includes('Ride')) return '🛵 Pasakay';
+    return type;
+  }
+
+  function renderActiveOrderDetails() {
+    if(!window.currentRideData) return;
+    const d = window.currentRideData;
+    const detailsContainer = document.getElementById('active-order-details');
+    
+    let extraInfoHtml = '';
+    if (d.details) {
+      if (d.taskType.includes('Ride')) {
+        extraInfoHtml = `<div class="card-details-box" style="display:flex;align-items:center;gap:6px;"><i data-lucide="users"></i> <strong>${d.details} Pax</strong></div>`;
+      } else {
+        let budgetHtml = d.estCost ? ` • ₱${d.estCost}` : '';
+        extraInfoHtml = `<div class="card-details-box"><i data-lucide="align-left" style="display:inline-block;vertical-align:-2px;margin-right:4px;"></i> ${d.details}<span style="color:var(--sys-text);font-weight:600;">${budgetHtml}</span></div>`;
+      }
+    }
+
+    let driverCardHtml = '';
+    if (d.driverId) {
+      const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(d.driverName)}&background=e0e7ff&color=3730a3&bold=true`;
+      driverCardHtml = `
+        <div class="driver-profile-card">
+          <img src="${avatarUrl}" class="driver-avatar" alt="Agent Avatar" />
+          <div class="driver-info">
+            <strong>${d.driverName}</strong>
+            <span style="display:flex;align-items:center;gap:4px;"><i data-lucide="smartphone" style="width:14px;height:14px;"></i> ${d.driverPhone}</span>
+            <span style="display:flex;align-items:center;gap:4px;"><i data-lucide="car" style="width:14px;height:14px;"></i> ${d.driverVehicle} | Plate: <strong style="font-family:var(--font-mono);">${d.driverPlate}</strong></span>
+          </div>
+        </div>
+      `;
+    }
+
+    detailsContainer.innerHTML = `
+        <div class="market-card" style="animation:none; transform:none; box-shadow:var(--shadow-sm); border-color:var(--primary-light); cursor:default;">
+          <div class="card-header">
+             <div class="card-header-left">
+               <span class="card-type"><i data-lucide="${getTaskIcon(d.taskType)}"></i> ${getTaskTypeLabel(d.taskType)}</span>
+             </div>
+             <span class="card-price">₱${d.fare}</span>
+          </div>
+          <div style="display:flex; flex-direction: column; gap: 12px;">
+            <div class="card-route">
+               <div class="card-route-item"><i data-lucide="map-pin" class="route-icon" style="color:var(--danger);"></i><div><strong>${d.pickup}</strong></div></div>
+               <div class="card-route-item"><i data-lucide="navigation" class="route-icon"></i><div><strong>${d.dropoff}</strong></div></div>
+            </div>
+            ${extraInfoHtml}
+          </div>
+        </div>
+        ${driverCardHtml}
+    `;
+    window.refreshIcons();
+  }
+
+  window.openOrderModal = (key) => {
+    const data = window.marketDataCache.find(d => d.key === key);
+    if (!data) return;
+
+    const modalBody = document.getElementById('order-details-body');
+    const fakeSrcAddr = '0x' + data.key.slice(-4).toUpperCase();
+    const fakeDestAddr = '0x' + data.riderId.slice(0, 4).toUpperCase();
+
+    let actionHtml = '';
+    if (!window.myId) {
+      actionHtml = `<div style="margin-top:12px;"><button class="btn-full" onclick="window.closeModal('order-details-modal'); triggerCardLogin('driver')"><i data-lucide="lock"></i> Setup Identity to Accept</button></div>`;
+    } else if (window.myRole === 'driver') {
+      actionHtml = `<div style="margin-top:12px;"><button class="btn-full" style="background:var(--primary-gradient); color:white;" onclick="acceptFromModal('${data.key}')"><i data-lucide="message-square"></i> Open Negotiations</button></div>`;
+    } else {
+       actionHtml = `<div style="font-size:13px; font-family:var(--font-mono); color:var(--sys-text); text-align:center; margin-top:12px; padding-top: 12px; border-top: 1px dashed var(--border);"><i data-lucide="loader" style="display:inline-block;vertical-align:middle;animation: spin 2s linear infinite;"></i> Waiting for Drivers...</div>`;
+    }
+
+    let extraInfoHtml = '';
+    if (data.details) {
+      if (data.taskType.includes('Ride')) {
+        extraInfoHtml = `<div class="card-details-box" style="display:flex;align-items:center;gap:6px;"><i data-lucide="users"></i> <strong>${data.details} Pax</strong></div>`;
+      } else {
+        let budgetHtml = data.estCost ? ` • Budget: ₱${data.estCost}` : '';
+        extraInfoHtml = `<div class="card-details-box"><i data-lucide="align-left" style="display:inline-block;vertical-align:-2px;margin-right:4px;"></i> ${data.details}<span style="color:var(--sys-text);font-weight:600;">${budgetHtml}</span></div>`;
+      }
+    }
+
+    modalBody.innerHTML = `
+      <div class="card-header" style="margin-bottom: 12px;">
+        <div class="card-header-left">
+          <span class="card-type" style="font-size: 13px;"><i data-lucide="${getTaskIcon(data.taskType)}"></i> ${getTaskTypeLabel(data.taskType)}</span>
+        </div>
+        <span class="card-price" style="font-size: 24px; color: var(--primary-dark);">₱${data.fare}</span>
+      </div>
+      
+      <div class="card-route">
+        <div class="card-route-item">
+          <i data-lucide="map-pin" class="route-icon" style="color:var(--danger);"></i>
+          <div>
+            <strong>${data.pickup}</strong>
+            <span class="addr-hash">[${fakeSrcAddr}]</span>
+          </div>
+        </div>
+        <div class="card-route-item">
+          <i data-lucide="navigation" class="route-icon"></i>
+          <div>
+            <strong>${data.dropoff}</strong>
+            <span class="addr-hash">[${fakeDestAddr}]</span>
+          </div>
+        </div>
+      </div>
+      
+      ${extraInfoHtml}
+      
+      <div class="card-client" style="margin-top: 10px;">
+        <span style="font-weight:600; font-size: 12px;">CLIENT NODE</span> 
+        <div class="client-badge" style="font-size: 12px;"><i data-lucide="user"></i> ${data.riderName.toUpperCase()}</div>
+      </div>
+      
+      ${actionHtml}
+    `;
+
+    window.refreshIcons();
+    window.openModal('order-details-modal');
+  };
+
+  window.acceptFromModal = (key) => {
+      window.closeModal('order-details-modal');
+      openNegotiation(key);
+  };
+
+  window.toggleGroup = (type) => {
+     const el = document.getElementById(`group-${type}`);
+     if(el.classList.contains('open')) {
+        el.classList.remove('open');
+        window.openGroups[type] = false;
+     } else {
+        el.classList.add('open');
+        window.openGroups[type] = true;
+     }
+  };
+
+  function renderMarketFeed() {
+    // Client View: Map View (No change)
+    if (window.myRole === 'rider') {
+      marketFeed.classList.add('hidden');
+      mapViewContainer.classList.remove('hidden');
+      document.getElementById('map-radar-overlay').classList.remove('hidden');
+      stopDriverBroadcasting();
+      
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+           initLeafletMap();
+           listenToDriverLocations();
+        }, 300);
+      });
+      return;
+    }
+
+    // Driver View: Mission Scans
+    mapViewContainer.classList.add('hidden');
+    document.getElementById('map-radar-overlay').classList.add('hidden');
+    marketFeed.classList.remove('hidden');
+    stopListeningToDriverLocations();
+    startDriverBroadcasting();
+
+    const validItems = window.marketDataCache.filter(data => {
+       return data.status === 'open' && !(window.myId && data.riderId === window.myId);
+    });
+
+    // DIFF CHECKER - Prevents UI freeze if data hasn't changed!
+    const validItemsStr = JSON.stringify(validItems);
+    if (window.lastValidItemsStr === validItemsStr && marketFeed.innerHTML.includes('task-group')) {
+       return; 
+    }
+    window.lastValidItemsStr = validItemsStr;
+
+    if (validItems.length === 0) {
+      marketFeed.innerHTML = `
+        <div class="empty-state">
+          <i data-lucide="radar"></i>
+          <span>Scanning network...<br>No active missions found.</span>
+        </div>`;
+      window.refreshIcons();
+      return;
+    }
+
+    // Group items for accordion logic
+    const groups = { 'Ride': [], 'Shopping': [], 'Errand': [] };
+    validItems.forEach(item => {
+       if (item.taskType.includes('Ride')) groups['Ride'].push(item);
+       else if (item.taskType.includes('Shopping')) groups['Shopping'].push(item);
+       else groups['Errand'].push(item);
+    });
+
+    let feedHtml = `
+      <div style="font-size: 14px; font-weight: 800; color: var(--primary-dark); margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px;">
+         <span><i data-lucide="radio" style="width:16px;height:16px;display:inline-block;vertical-align:-3px;margin-right:6px;"></i>Available Missions</span>
+         <span class="badge-count" style="background:var(--danger); color:white;">${validItems.length} TOTAL</span>
+      </div>
+    `;
+
+    const groupLabels = {
+       'Shopping': '🛒 Pabili (Shopping)',
+       'Errand': '📦 Pasugo (Errand)',
+       'Ride': '🛵 Pasakay (Ride)'
+    };
+
+    ['Ride', 'Shopping', 'Errand'].forEach(type => {
+       if (groups[type].length > 0) {
+          const isOpen = window.openGroups[type] ? 'open' : '';
+          
+          let itemsHtml = groups[type].map(data => {
+             // Extract just the barangay or first part for highly compact viewing
+             const puShort = data.pickup.split(',')[0];
+             const doShort = data.dropoff.split(',')[0];
+             const detailText = data.details ? data.details : 'Tap to open details...';
+             
+             return `
+             <div class="compact-card" onclick="window.openOrderModal('${data.key}')">
+                <div style="flex:1; overflow:hidden; padding-right:12px;">
+                   <div class="cc-route">${puShort} <span style="color:var(--primary); font-weight:900;">→</span> ${doShort}</div>
+                   <div class="cc-details">${detailText}</div>
+                </div>
+                <div class="cc-price">₱${data.fare}</div>
+             </div>
+             `;
+          }).join('');
+
+          feedHtml += `
+             <div class="task-group ${isOpen}" id="group-${type}">
+                <div class="task-group-header" onclick="window.toggleGroup('${type}')">
+                   <span>${groupLabels[type]}</span>
+                   <span class="badge-count">${groups[type].length}</span>
+                </div>
+                <div class="task-group-content">
+                   ${itemsHtml}
+                </div>
+             </div>
+          `;
+       }
+    });
+
+    marketFeed.innerHTML = feedHtml;
+    // We significantly reduced the number of Lucide icons used (only for headers), drastically increasing rendering speed!
+    window.refreshIcons();
+  }
+
+  // loadMarketFeed runs on boot
+  loadMarketFeed();
+
+  async function executeAuthFlow() {
+    try {
+      const userCredential = await signInAnonymously(auth);
+      window.myId = userCredential.user.uid; 
+      userBadge.style.display = 'flex';
+      uiUsername.textContent = window.myProfile.name.split(' ')[0].toUpperCase();
+      
+      document.getElementById('role-rider-btn').classList.toggle('active', window.myRole === 'rider');
+      document.getElementById('role-driver-btn').classList.toggle('active', window.myRole === 'driver');
+      
+      updateNavUI();
+      renderMarketFeed();
+
+      window.peer = new Peer(window.myId, { config: {'iceServers': [{ url: 'stun:stun.l.google.com:19302' }]} });
+        
+      window.peer.on('connection', (incomingConn) => {
+        window.conn = incomingConn; 
+        window.conn.on('open', () => {
+          setupWebRTC();
+          appendSysMsg("Encrypted P2P tunnel established securely.");
+        });
+        window.conn.on('error', (err) => appendSysMsg("P2P Error: " + err));
+      });
+
+      const savedRideKey = await VaultDB.getActiveRide();
+      if (savedRideKey) {
+         window.myRideKey = savedRideKey;
+         onValue(ref(db, 'tambay_rides/' + savedRideKey), async (snapshot) => {
+            const data = snapshot.val();
+            if (data && data.status !== 'completed' && data.status !== 'cancelled') {
+               window.currentRideData = data;
+               
+               chatHistory.innerHTML = '';
+               checkActiveMissionUI(); 
+               resetUnread();
+               
+               const pastChats = await VaultDB.loadChats(savedRideKey);
+               window.disableUnreadIncrement = true;
+               pastChats.forEach(msg => {
+                 if (msg.isSys) _renderSysMsg(msg.text);
+                 else if (msg.photoData) _renderPhotoMsg(msg.photoData, msg.sender, msg.isMine);
+                 else _renderMsg(msg.text, msg.sender, msg.isMine);
+               });
+               window.disableUnreadIncrement = false;
+
+               document.getElementById('reconnectP2PBtn').style.display = 'flex';
+               _renderSysMsg("Vault sync complete. Context restored.");
+               
+               if (window.myRole === 'driver') watchDriverState();
+               else watchOwnRideState();
+               
+               window.refreshIcons();
+
+            } else {
+               VaultDB.clearActiveRide();
+               window.myRideKey = null;
+               checkActiveMissionUI();
+            }
+         }, { onlyOnce: true });
+      } else {
+         checkActiveMissionUI();
+      }
+
+    } catch(e) { console.error("Auth Exception:", e); }
+  }
+
+  document.getElementById('reconnectP2PBtn').onclick = () => {
+     if(!window.peer || !window.currentRideData) return;
+     let targetPeerId = window.myRole === 'driver' ? window.currentRideData.riderId : window.currentRideData.driverId;
+     if(targetPeerId) {
+        window.conn = window.peer.connect(targetPeerId, { reliable: true });
+        window.conn.on('open', () => {
+          setupWebRTC();
+          appendSysMsg("P2P Mesh Reconnected.");
+        });
+     }
+  };
+
+  VaultDB.loadProfile().then(savedProfile => {
+    if (savedProfile) {
+      window.myRole = savedProfile.role;
+      window.myProfile = { 
+         name: savedProfile.name, 
+         phone: savedProfile.phone,
+         vehicle: savedProfile.vehicle,
+         plate: savedProfile.plate
+      };
+      document.body.setAttribute('data-theme', window.myRole);
+      executeAuthFlow();
+    } else {
+      checkActiveMissionUI();
+    }
+  });
+
+  document.getElementById('initBtn').onclick = () => {
+    if (window.myRole === 'driver') {
+      const enteredPin = document.getElementById('driver-pin').value.trim();
+      if (!AUTHORIZED_DRIVER_PINS.includes(enteredPin)) {
+        alert("Invalid identity signature.");
+        return;
+      }
+    }
+
+    document.body.setAttribute('data-theme', window.myRole);
+    window.myProfile = { 
+      name: document.getElementById('name').value.trim() || (window.myRole === 'driver' ? 'Node_Agent' : 'Client'), 
+      phone: document.getElementById('phone').value.trim() || '00000000',
+      vehicle: document.getElementById('driver-vehicle')?.value.trim() || 'Not Set',
+      plate: document.getElementById('driver-plate')?.value.trim() || 'Not Set'
+    };
+
+    VaultDB.saveProfile({ 
+      role: window.myRole, 
+      name: window.myProfile.name, 
+      phone: window.myProfile.phone,
+      vehicle: window.myProfile.vehicle,
+      plate: window.myProfile.plate
+    });
+    window.closeModal('login-modal');
+    executeAuthFlow();
+  };
+
+  function initFirebaseChat(key) {
+    if (window.activeFbChatKey === key) return; 
+    if (window.fbChatUnsub) { window.fbChatUnsub(); window.fbChatUnsub = null; }
+    
+    document.getElementById('chatInput').disabled = false; 
+    document.getElementById('sendBtn').disabled = false;
+
+    window.activeFbChatKey = key;
+    const chatRef = ref(db, `tambay_rides/${key}/comments`);
+    
+    window.fbChatUnsub = onChildAdded(chatRef, (snap) => {
+       const msg = snap.val();
+       const isMine = msg.sender === window.myProfile.name;
+       if (!isMine) window.playAlert('ping');
+       _renderMsg(msg.text, msg.sender, isMine);
+    });
+  }
+
+  window.openNegotiation = (key) => {
+    window.myRideKey = key;
+    openActiveOrderView("Negotiation Room. Chat publicly with the client. Click Accept to lock the task.");
+    
+    window.negotiationUnsub = onValue(ref(db, 'tambay_rides/' + key), (snap) => {
+       const data = snap.val();
+       if(!data) return;
+       window.currentRideData = data;
+       renderActiveOrderDetails();
+
+       if (data.status === 'open') {
+         txBar.className = '';
+         txBar.innerHTML = `
+             <div style="font-size:14px; margin-bottom:10px; font-weight: 800; color: var(--primary-dark); display:flex; align-items:center; justify-content:center; gap:8px;">
+               <i data-lucide="user"></i> Client: ${data.riderName} <span style="color:var(--border);">|</span> ₱${data.fare}
+             </div>
+             <button class="tx-btn" onclick="acceptTaskFromNegotiation()"><i data-lucide="check-circle"></i> Accept Task</button>
+             <button class="tx-btn secondary" style="margin-top: 10px;" onclick="closeActiveOrder()"><i data-lucide="x"></i> Close</button>
+         `;
+         window.refreshIcons();
+       } else {
+          if (data.driverId !== window.myId) {
+              alert("Mission intercepted by another node.");
+              closeActiveOrder();
+          }
+       }
+    });
+    initFirebaseChat(key);
+  };
+
+  window.acceptTaskFromNegotiation = () => {
+    const key = window.myRideKey;
+    const riderId = window.currentRideData.riderId;
+    
+    if(window.negotiationUnsub) { window.negotiationUnsub(); window.negotiationUnsub = null; }
+
+    update(ref(db, 'tambay_rides/' + key), { 
+       status: 'matched', 
+       driverId: window.myId, 
+       driverName: window.myProfile.name, 
+       driverPhone: window.myProfile.phone,
+       driverVehicle: window.myProfile.vehicle || 'Not Set',
+       driverPlate: window.myProfile.plate || 'Not Set'
+    }).then(() => {
+       VaultDB.setActiveRide(key);
+       logToPublicLedger('MATCH_ORDER', `Driver verified request.`, 'MATCHED', window.myProfile.name);
+       
+       appendSysMsg("Task Locked. Connecting Encrypted P2P tunnel.");
+       if (window.fbChatUnsub) { window.fbChatUnsub(); window.fbChatUnsub = null; window.activeFbChatKey = null; }
+
+       window.conn = window.peer.connect(riderId, { reliable: true });
+       window.conn.on('open', () => {
+         setupWebRTC();
+         appendSysMsg("P2P tunnel active. Secure comms enabled.");
+       });
+       window.conn.on('error', (err) => appendSysMsg("P2P Error: " + err));
+       
+       watchDriverState();
+       checkActiveMissionUI();
+    }).catch(err => { console.error(err); alert("Failed to secure task."); });
+  };
+
+  document.getElementById('broadcast-trigger').onclick = () => {
+    const taskType = document.getElementById('task-type').value; 
+    const fare = document.getElementById('fare').value;
+    if (!fare) { alert("Please ensure the fare is calculated."); return; }
+      
+    let details = "";
+    let estCost = 0;
+    if (taskType.includes('Shopping')) {
+       details = "List: " + (document.getElementById('task-details').value.trim() || 'N/A');
+       estCost = parseFloat(document.getElementById('est-cost')?.value) || 0;
+    } else if (taskType.includes('Errand')) {
+       details = "Instructions: " + (document.getElementById('task-details').value.trim() || 'None');
+    } else if (taskType.includes('Ride')) {
+       details = (document.getElementById('pax-count')?.value || "1");
+    }
+
+    const puExact = document.getElementById('pu-exact').value.trim();
+    const puMuni = document.getElementById('pu-muni').value;
+    const puBrgy = document.getElementById('pu-brgy').value;
+    const pickupFull = puExact ? `${puExact} (${puBrgy}, ${puMuni})` : `${puBrgy}, ${puMuni}`;
+
+    const doExact = document.getElementById('do-exact').value.trim();
+    const doMuni = document.getElementById('do-muni').value;
+    const doBrgy = document.getElementById('do-brgy').value;
+    const dropoffFull = doExact ? `${doExact} (${doBrgy}, ${doMuni})` : `${doBrgy}, ${doMuni}`;
+
+    const setupPin = Math.floor(1000 + Math.random() * 9000).toString();
+    window.myRideKey = 'ride_' + Date.now();
+      
+    set(ref(db, 'tambay_rides/' + window.myRideKey), {
+      riderId: window.myId, riderName: window.myProfile.name,
+      taskType, fare, details, estCost,
+      pickup: pickupFull, 
+      dropoff: dropoffFull,
+      status: 'open', pin: setupPin
+    })
+    .then(() => {
+      VaultDB.setActiveRide(window.myRideKey);
+      logToPublicLedger('POST_ORDER', `Mission deployed.`, 'POSTED', window.myProfile.name);
+      window.closeModal('post-order-modal');
+      openActiveOrderView(`Request published to network. Waiting for agent nodes.`);
+      watchOwnRideState();
+      checkActiveMissionUI();
+    })
+    .catch(err => { alert("Failed to post request: " + err.message); });
+  };
+
+  function archiveTransaction(statusFinal) {
+    if(!window.currentRideData) return;
+    const isRider = window.myRole === 'rider';
+    VaultDB.saveTransactionRecord({
+      rideKey: window.myRideKey,
+      role: window.myRole,
+      taskType: window.currentRideData.taskType,
+      fare: window.currentRideData.fare,
+      peerName: isRider ? (window.currentRideData.driverName || 'Unknown') : window.currentRideData.riderName,
+      status: statusFinal
+    });
+  }
+
+  function getTrustPolicyText(data, isDriver) {
+    const halfFare = data.fare / 2;
+    if (data.taskType.includes('Shopping')) {
+      if(isDriver) return `<div style="display:flex; flex-direction:column; gap:8px;"><span style="display:flex;align-items:center;gap:6px;"><i data-lucide="wallet"></i> Wait for GCash: ₱${data.estCost || 0}</span> <span style="display:flex;align-items:center;gap:6px;"><i data-lucide="hand-coins"></i> Delivery Fee (₱${data.fare}) paid on arrival.</span></div>`;
+      return `<strong style="display:flex;align-items:center;gap:6px;margin-bottom:8px;"><i data-lucide="shield-check" style="color:var(--primary);"></i> Policy</strong> Send Budget (<strong>₱${data.estCost || 0}</strong>) to GCash: <strong>${data.driverPhone}</strong><br>Delivery Fee (₱${data.fare}) paid upon arrival.`;
+    } else if (data.taskType.includes('Ride')) {
+      if(isDriver) return `<div style="display:flex; flex-direction:column; gap:8px;"><span style="display:flex;align-items:center;gap:6px;"><i data-lucide="wallet"></i> Wait for 50% GCash: ₱${halfFare}</span> <span style="display:flex;align-items:center;gap:6px;"><i data-lucide="hand-coins"></i> Remaining ₱${halfFare} paid on arrival.</span></div>`;
+      return `<strong style="display:flex;align-items:center;gap:6px;margin-bottom:8px;"><i data-lucide="shield-check" style="color:var(--primary);"></i> Policy</strong> Send 50% upfront (<strong>₱${halfFare}</strong>) to GCash: <strong>${data.driverPhone}</strong><br>Remaining ₱${halfFare} paid at drop-off.`;
+    } else {
+      if(isDriver) return `<span style="display:flex;align-items:center;gap:6px;"><i data-lucide="wallet"></i> Wait for full GCash: ₱${data.fare}</span>`;
+      return `<strong style="display:flex;align-items:center;gap:6px;margin-bottom:8px;"><i data-lucide="shield-check" style="color:var(--primary);"></i> Policy</strong> Send upfront payment (<strong>₱${data.fare}</strong>) to GCash: <strong>${data.driverPhone}</strong>`;
+    }
+  }
+
+  let clientStateUnsubscribe = null;
+  let lastClientState = null;
+  function watchOwnRideState() {
+    clientStateUnsubscribe = onValue(ref(db, 'tambay_rides/' + window.myRideKey), (snapshot) => {
+      const data = snapshot.val();
+      if (!data) return;
+      window.currentRideData = data; 
+      const isRide = data.taskType.includes('Ride');
+      
+      renderActiveOrderDetails();
+      checkActiveMissionUI();
+
+      if (lastClientState && lastClientState !== data.status && data.status !== 'open') { window.playAlert('notify'); }
+      lastClientState = data.status;
+
+      switch(data.status) {
+        case 'open':
+          txBar.className = '';
+          txBar.innerHTML = `
+            <strong style="font-size: 15px; display:flex; align-items:center; justify-content:center; gap:8px;"><i data-lucide="search" style="color:var(--primary);"></i> Scanning Network...</strong>
+            <span style="font-size:13px; color: var(--sys-text);">Drivers can negotiate via public chat.</span>
+            <button class="tx-btn secondary" style="margin-top:10px; border-color: var(--danger-light); color: var(--danger);" onclick="clientCancelOrder()"><i data-lucide="x-circle"></i> Cancel Mission</button>
+          `;
+          initFirebaseChat(window.myRideKey);
+          break;
+        case 'matched':
+          if (window.fbChatUnsub) { window.fbChatUnsub(); window.fbChatUnsub = null; window.activeFbChatKey = null; }
+          txBar.className = '';
+          txBar.innerHTML = `
+            <strong style="font-size: 15px; display:flex; align-items:center; justify-content:center; gap:8px;"><i data-lucide="check-circle" style="color:var(--success);"></i> Accepted by Agent</strong>
+            <div style="font-size:13px; margin-top: 10px; text-align:left; background:white; padding:12px; border-radius:var(--radius-md); border:1px solid var(--border);">
+              ${getTrustPolicyText(data, false)}
+            </div>`;
+          break;
+        case 'at_store':
+          txBar.className = 'blue';
+          if (isRide) txBar.innerHTML = `<strong style="font-size:15px;"><i data-lucide="map-pin"></i> Agent is outside!</strong><br>Proceed to extraction point.`;
+          else txBar.innerHTML = `<strong style="font-size:15px;"><i data-lucide="store"></i> Agent at target.</strong><br>Stand by for secure photo validation.`;
+          break;
+        case 'awaiting_lock':
+          txBar.className = '';
+          txBar.innerHTML = `
+            <strong style="font-size:15px;"><i data-lucide="alert-circle" style="color:var(--primary);"></i> Action Required!</strong><br>Verify photo in chat. Lock order if confirmed.<br>
+            <button class="tx-btn secondary" style="margin-top:10px; border-color:var(--primary); color:var(--primary-dark);" onclick="clientLockOrder()"><i data-lucide="lock"></i> Lock Order</button>
+          `;
+          break;
+        case 'locked':
+          txBar.className = 'green';
+          txBar.innerHTML = `<strong style="font-size:15px;"><i data-lucide="lock"></i> Mission Locked</strong><br>Agent is proceeding.`;
+          break;
+        case 'in_transit':
+          txBar.className = 'blue';
+          if (isRide) txBar.innerHTML = `<strong style="font-size:15px;"><i data-lucide="navigation"></i> En route!</strong>`;
+          else txBar.innerHTML = `<strong style="font-size:15px;"><i data-lucide="package"></i> Package Secured!</strong><br>Agent is in transit.`;
+          break;
+        case 'arrived':
+          txBar.className = 'green';
+          txBar.innerHTML = `
+            <strong style="font-size: 15px;"><i data-lucide="flag"></i> Agent Arrived!</strong><br>
+            <div style="font-size:13px; margin: 6px 0;">Transmit PIN to finalize:</div>
+            <span style="font-size:28px; font-family:var(--font-mono); font-weight:800; letter-spacing: 8px; color: var(--primary-dark);">${data.pin}</span>
+          `;
+          break;
+        case 'completed':
+          txBar.className = 'green';
+          txBar.innerHTML = `<strong style="font-size: 15px; display:flex; align-items:center; justify-content:center; gap:8px;"><i data-lucide="check-square"></i> Mission Accomplished</strong> <br><button class="tx-btn secondary" style="margin-top:10px;" onclick="closeActiveOrder(true)"><i data-lucide="arrow-left"></i> Return</button>`;
+          archiveTransaction('completed'); VaultDB.clearActiveRide();
+          break;
+        case 'cancelled':
+          txBar.className = ''; txBar.style.backgroundColor = 'var(--danger-light)'; txBar.style.color = '#991b1b'; txBar.style.borderColor = '#fecaca';
+          txBar.innerHTML = `<strong style="font-size: 15px; display:flex; align-items:center; justify-content:center; gap:8px;"><i data-lucide="x-circle"></i> Aborted</strong> <br><button class="tx-btn secondary" style="margin-top:10px; color: #1f2937;" onclick="closeActiveOrder(true)"><i data-lucide="arrow-left"></i> Return</button>`;
+          archiveTransaction('cancelled'); VaultDB.clearActiveRide();
+          break;
+      }
+      window.refreshIcons();
+    });
+  }
+
+  window.clientCancelOrder = () => {
+    if (!window.myRideKey) return;
+    if (window.currentRideData && window.currentRideData.status !== 'open') {
+      alert("Cannot cancel: Agent has locked onto this request."); return;
+    }
+    update(ref(db, 'tambay_rides/' + window.myRideKey), { status: 'cancelled' })
+      .then(() => { logToPublicLedger('CANCEL_ORDER', 'Client aborted request.', 'CANCELLED', window.myProfile.name); appendSysMsg("You have aborted the mission."); })
+      .catch(err => { appendSysMsg(`Error: ${err.message}`); });
+  };
+
+  window.clientLockOrder = () => {
+    update(ref(db, 'tambay_rides/' + window.myRideKey), { status: 'locked' })
+      .then(() => { logToPublicLedger('ORDER_LOCKED', 'Client verified target.', 'LOCKED', window.myProfile.name); appendSysMsg("Order locked. Agent proceeding."); })
+      .catch(err => appendSysMsg(`Error: ${err.message}`));
+  };
+
+  window.driverUpdateState = (newState) => {
+    if(!window.myRideKey) return;
+    
+    update(ref(db, 'tambay_rides/' + window.myRideKey), { status: newState })
+      .then(() => {
+        let ledgerMethod = 'UPDATE'; let ledgerMsg = `Order state advanced to ${newState}`; let sysMsg = '';
+        const isRide = window.currentRideData && window.currentRideData.taskType.includes('Ride');
+
+        switch (newState) {
+          case 'at_store':
+            if (isRide) { ledgerMethod = 'ARRIVED_PICKUP'; ledgerMsg = 'Agent at origin.'; sysMsg = 'Arrived at pickup. Waiting for client.'; } 
+            else { ledgerMethod = 'PAY_CONFIRM'; ledgerMsg = 'Agent confirmed payment.'; sysMsg = 'Funds cleared. Snap a photo of targets for verification.'; }
+            break;
+          case 'awaiting_lock':
+            ledgerMethod = 'REQ_LOCK'; ledgerMsg = 'Agent requested verification.'; sysMsg = 'Lock prompt sent to client. Awaiting authorization...';
+            break;
+          case 'in_transit':
+            if (isRide) { ledgerMethod = 'START_TRIP'; ledgerMsg = 'Client acquired, proceeding.'; sysMsg = 'Client on board. En route to destination.'; } 
+            else { ledgerMethod = 'DISPATCH'; ledgerMsg = 'Targets secured, en route.'; sysMsg = 'Order locked. Proceeding to delivery coordinates.'; }
+            break;
+          case 'arrived':
+            ledgerMethod = 'ARRIVED'; ledgerMsg = 'Agent arrived at destination.'; sysMsg = 'Arrival broadcasted. Request cryptographic PIN to closeout.';
+            break;
+        }
+        logToPublicLedger(ledgerMethod, ledgerMsg, newState.toUpperCase(), window.myProfile.name);
+        if (sysMsg) appendSysMsg(sysMsg);
+      })
+      .catch(err => appendSysMsg(`Error: ${err.message}`));
+  };
+
+  let driverStateUnsubscribe = null;
+  let lastDriverState = null;
+  function watchDriverState() {
+    driverStateUnsubscribe = onValue(ref(db, 'tambay_rides/' + window.myRideKey), (snapshot) => {
+      const data = snapshot.val();
+      if (!data) return;
+      window.currentRideData = data;
+      const isRide = data.taskType.includes('Ride');
+      
+      renderActiveOrderDetails();
+      checkActiveMissionUI();
+
+      if (lastDriverState && lastDriverState !== data.status) { window.playAlert('notify'); }
+      lastDriverState = data.status;
+
+      switch (data.status) {
+        case 'matched':
+          txBar.className = '';
+          txBar.innerHTML = `
+            <div style="margin-bottom:10px; text-align:left; font-size:13px; font-weight:600; background:white; padding:12px; border-radius:var(--radius-md); border:1px solid var(--border);">
+              ${getTrustPolicyText(data, true)}
+            </div>
+            <button class="tx-btn" onclick="driverUpdateState('at_store')"><i data-lucide="map-pin"></i> ${isRide ? 'Arrived at Origin' : 'Payment Confirmed'}</button>
+          `;
+          break;
+        case 'at_store':
+          txBar.className = 'blue';
+          if (isRide) txBar.innerHTML = `<div style="margin-bottom:10px; text-align:center; font-weight:700;"><i data-lucide="users"></i> Client acquiring...</div><button class="tx-btn" onclick="driverUpdateState('in_transit')"><i data-lucide="play"></i> Initiate Transit</button>`;
+          else txBar.innerHTML = `<div style="margin-bottom:10px; text-align:center; font-weight:700;"><i data-lucide="camera"></i> Transmit photo via secure comms.</div><button class="tx-btn secondary" onclick="driverUpdateState('awaiting_lock')"><i data-lucide="send"></i> Request Lock</button>`;
+          break;
+        case 'awaiting_lock':
+          txBar.className = ''; txBar.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;gap:8px;"><i data-lucide="clock"></i> Waiting for client authorization...</div>`; break;
+        case 'locked':
+          txBar.className = 'green';
+          txBar.innerHTML = `<div style="margin-bottom:10px;"><strong><i data-lucide="lock"></i> Verification Successful.</strong></div><button class="tx-btn" onclick="driverUpdateState('in_transit')"><i data-lucide="truck"></i> Secured & En Route</button>`;
+          break;
+        case 'in_transit':
+          txBar.className = 'blue';
+          txBar.innerHTML = `<div style="margin-bottom:10px;"><strong style="font-size: 15px;"><i data-lucide="navigation"></i> Navigating to Dropoff</strong></div><button class="tx-btn" onclick="driverUpdateState('arrived')"><i data-lucide="map-pin"></i> Arrived</button>`;
+          break;
+        case 'arrived':
+          txBar.className = 'green';
+          txBar.innerHTML = `
+            <div style="text-align:center; margin-bottom:10px; font-weight: 700;"><i data-lucide="key"></i> Request Authorization PIN.</div>
+            <div style="display:flex; gap:10px;">
+              <input id="driverPin" type="number" placeholder="PIN" style="width:100%; outline:none; text-align: center; font-family: var(--font-mono); font-size: 20px; font-weight: 800; padding:12px; border-radius: var(--radius-sm);">
+              <button class="tx-btn" onclick="driverSubmitPin()" style="width:auto; padding:12px 20px;"><i data-lucide="check"></i> Verify</button>
+            </div>
+          `;
+          break;
+        case 'completed':
+          txBar.className = 'green';
+          txBar.innerHTML = `<strong style="font-size: 15px; display:flex; align-items:center; justify-content:center; gap:8px;"><i data-lucide="check-square"></i> PIN Verified. Complete.</strong> <br><button class="tx-btn secondary" style="margin-top:10px;" onclick="closeActiveOrder(true)"><i data-lucide="arrow-left"></i> Return</button>`;
+          archiveTransaction('completed'); VaultDB.clearActiveRide();
+          break;
+        case 'cancelled':
+          txBar.className = ''; txBar.style.backgroundColor = 'var(--danger-light)'; txBar.style.color = '#991b1b'; txBar.style.borderColor = '#fecaca';
+          txBar.innerHTML = `<strong style="font-size: 15px; display:flex; align-items:center; justify-content:center; gap:8px;"><i data-lucide="x-circle"></i> Client Aborted</strong> <br><button class="tx-btn secondary" style="margin-top:10px; color: #1f2937;" onclick="closeActiveOrder(true)"><i data-lucide="arrow-left"></i> Return</button>`;
+          archiveTransaction('cancelled'); VaultDB.clearActiveRide();
+          break;
+      }
+      window.refreshIcons();
+    });
+  }
+
+  window.driverSubmitPin = () => {
+    const pin = document.getElementById('driverPin').value.trim();
+    if (!window.currentRideData) return;
+    if (pin === window.currentRideData.pin) {
+      logToPublicLedger('SETTLE', `Mission completed.`, 'COMPLETED', window.myProfile.name);
+      update(ref(db, 'tambay_rides/' + window.myRideKey), { status: 'completed' });
+    } else {
+      appendSysMsg("⚠️ Cryptographic mismatch. Invalid PIN.");
+    }
+  };
+
+  function openActiveOrderView(sysMsgText) {
+    chatHistory.innerHTML = '';
+    activeOrderView.classList.add('open');
+    document.getElementById('reconnectP2PBtn').style.display = 'none';
+    resetUnread(); 
+    if (sysMsgText) appendSysMsg(sysMsgText);
+    checkActiveMissionUI();
+  }
+
+  window.closeActiveOrder = (forceClear = false) => {
+    activeOrderView.classList.remove('open');
+    closeChatModal();
+    
+    let shouldClear = forceClear;
+    if (!window.currentRideData) {
+       shouldClear = true;
+    } else if (['completed', 'cancelled'].includes(window.currentRideData.status)) {
+       shouldClear = true;
+    } else if (window.myRole === 'driver' && window.currentRideData.status === 'open') {
+       shouldClear = true;
+    }
+
+    if (shouldClear) {
+      window.myRideKey = null; window.currentRideData = null;
+      if (clientStateUnsubscribe) { clientStateUnsubscribe(); clientStateUnsubscribe = null; }
+      if (driverStateUnsubscribe) { driverStateUnsubscribe(); driverStateUnsubscribe = null; }
+      if (window.negotiationUnsub) { window.negotiationUnsub(); window.negotiationUnsub = null; }
+      if (window.fbChatUnsub) { window.fbChatUnsub(); window.fbChatUnsub = null; window.activeFbChatKey = null; }
+      if (window.conn) { window.conn.close(); window.conn = null; }
+      document.getElementById('chatInput').disabled = true;
+      document.getElementById('sendBtn').disabled = true;
+      VaultDB.clearActiveRide();
+    }
+    
+    checkActiveMissionUI();
+  };
+
+  function _renderSysMsg(text) {
+    const div = document.createElement('div'); div.className = 'msg-wrap'; 
+    div.innerHTML = `<div class="msg-sys"><i data-lucide="info"></i> ${text}</div>`;
+    chatHistory.appendChild(div); chatHistory.scrollTop = chatHistory.scrollHeight;
+    incrementUnread();
+    window.refreshIcons();
+  }
+  
+  function appendSysMsg(text) {
+    _renderSysMsg(text);
+    VaultDB.saveChat(window.myRideKey, text, 'SYS', false, true);
+  }
+
+  function _renderMsg(text, senderName, isMine) {
+    const div = document.createElement('div'); div.className = `msg-wrap ${isMine ? 'me' : 'them'}`;
+    let nameHtml = isMine ? '' : `<div class="msg-name">${senderName}</div>`;
+    div.innerHTML = `${nameHtml}<div class="msg-bubble">${text}</div>`;
+    chatHistory.appendChild(div); chatHistory.scrollTop = chatHistory.scrollHeight;
+    if (!isMine) incrementUnread();
+  }
+
+  function appendMsg(text, senderName, isMine) {
+    _renderMsg(text, senderName, isMine);
+    VaultDB.saveChat(window.myRideKey, text, senderName, isMine, false);
+  }
+
+  function _renderPhotoMsg(dataUrl, senderName, isMine) {
+    const div = document.createElement('div'); div.className = `msg-wrap ${isMine ? 'me' : 'them'}`;
+    let nameHtml = isMine ? '' : `<div class="msg-name">${senderName}</div>`;
+    div.innerHTML = `${nameHtml}<div class="msg-bubble" style="padding:4px; background:transparent; border: 1px solid var(--border); box-shadow: none;"><img src="${dataUrl}" style="max-width:100%; border-radius:12px; display: block;"></div>`;
+    chatHistory.appendChild(div); chatHistory.scrollTop = chatHistory.scrollHeight;
+    if (!isMine) incrementUnread();
+  }
+
+  const attachBtn = document.getElementById('attachBtn');
+  const photoInput = document.getElementById('photoInput');
+  attachBtn.onclick = () => photoInput.click();
+   
+  photoInput.onchange = (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 500; const scaleSize = MAX_WIDTH / img.width;
+        canvas.width = MAX_WIDTH; canvas.height = img.height * scaleSize;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.6); 
+         
+        if (window.conn) window.conn.send({ type: 'PHOTO', data: compressedDataUrl, sender: window.myProfile.name });
+        _renderPhotoMsg(compressedDataUrl, window.myProfile.name, true);
+        VaultDB.saveChat(window.myRideKey, "[Encrypted File Attached]", window.myProfile.name, true, false, compressedDataUrl);
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  function setupWebRTC() {
+    window.isDirectConnection = true; 
+    document.getElementById('chatInput').disabled = false; 
+    document.getElementById('sendBtn').disabled = false;
+    document.getElementById('reconnectP2PBtn').style.display = 'none';
+      
+    window.conn.on('data', (payload) => {
+      if (payload.type === 'MSG') {
+         window.playAlert('ping'); 
+         _renderMsg(payload.text, payload.sender, false);
+         VaultDB.saveChat(window.myRideKey, payload.text, payload.sender, false, false);
+      }
+      if (payload.type === 'PHOTO') {
+         window.playAlert('ping'); 
+         _renderPhotoMsg(payload.data, payload.sender, false);
+         VaultDB.saveChat(window.myRideKey, "[Encrypted File Attached]", payload.sender, false, false, payload.data);
+      }
+    });
+    
+    window.conn.on('close', () => {
+       appendSysMsg("Tunnel collapsed. Refresh or execute manual reconnect.");
+       document.getElementById('reconnectP2PBtn').style.display = 'flex';
+    });
+  }
+
+  document.getElementById('chatInput').addEventListener('focus', () => { 
+     setTimeout(() => { 
+        chatHistory.scrollTop = chatHistory.scrollHeight; 
+     }, 300); 
+  });
+
+  document.getElementById('sendBtn').onclick = () => {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim(); if (!text) return;
+
+    if (window.currentRideData && window.currentRideData.status === 'open') {
+       push(ref(db, `tambay_rides/${window.myRideKey}/comments`), { text: text, sender: window.myProfile.name, time: Date.now() });
+       input.value = '';
+    } else if (window.conn) {
+       window.conn.send({ type: 'MSG', text: text, sender: window.myProfile.name });
+       appendMsg(text, window.myProfile.name, true); 
+       input.value = '';
+    }
+  };
+  
+  document.getElementById('chatInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('sendBtn').click(); });
+</script>
+</body>
+</html>
